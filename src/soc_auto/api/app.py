@@ -67,10 +67,11 @@ def _authorize(request: Request, config: SOCConfig) -> JSONResponse | None:
 
 
 async def _read_json(request: Request, *, optional: bool = False) -> dict[str, Any]:
+    max_bytes = request.scope.get("aegissoc.max_body_bytes", _MAX_BODY_BYTES)
     content = bytearray()
     async for chunk in request.stream():
-        if len(content) + len(chunk) > _MAX_BODY_BYTES:
-            raise HTTPException(413, "Request body exceeds 2 MiB")
+        if len(content) + len(chunk) > max_bytes:
+            raise HTTPException(413, f"Request body exceeds {max_bytes // 1024} KiB")
         content.extend(chunk)
     if optional and not content:
         return {}
@@ -137,7 +138,9 @@ def _build_openapi_spec() -> dict[str, Any]:
     return spec
 
 
-def create_app(config: SOCConfig | None = None, *, portfolio_demo: bool = False) -> Starlette:
+def create_app(
+    config: SOCConfig | None = None, *, portfolio_demo: bool = False, guest_workspace: bool = False
+) -> Starlette:
     """Create configured Starlette ASGI application."""
     if portfolio_demo:
         cfg = SOCConfig(
@@ -211,6 +214,7 @@ def create_app(config: SOCConfig | None = None, *, portfolio_demo: bool = False)
                 "dry_run": cfg.dry_run,
                 "auth_required": bool(cfg.api_token),
                 "portfolio_demo": portfolio_demo,
+                "guest_workspace": guest_workspace,
                 "collectors": len(tails),
                 "collector_errors": len(collector_errors),
                 "rules_loaded": len(pipeline.rules),
@@ -451,6 +455,13 @@ def create_app(config: SOCConfig | None = None, *, portfolio_demo: bool = False)
         Route("/api/v1/stream", stream_events, methods=["GET"]),
     ]
 
+    if guest_workspace:
+        routes = [
+            route for route in routes if route.path not in {
+                "/docs", "/openapi.json", "/api/v1/demo", "/api/v1/stream",
+                "/api/v1/playbooks/{playbook_id}/run",
+            }
+        ]
     if portfolio_demo:
         routes = [
             route for route in routes

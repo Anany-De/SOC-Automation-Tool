@@ -133,3 +133,33 @@ def test_portfolio_demo_uses_only_seeded_read_only_data(tmp_path: Path):
         assert client.patch(path, json={"status": "resolved"}).status_code == 405
         assert client.post("/api/v1/ingest", json={"logs": "no writes"}).status_code == 404
         assert client.get("/api/v1/stream").status_code == 404
+
+
+def test_workspace_starts_empty_and_never_shares_visitor_logs():
+    from soc_auto.api.workspace import create_workspace_app
+
+    # Two independent cookie jars use the same server.
+    app = create_workspace_app()
+    with TestClient(app, base_url="https://example.test") as first:
+        second = TestClient(app, base_url="https://example.test")
+        assert first.get("/api/v1/stats").status_code == 401
+        landing = first.get("/")
+        assert landing.status_code == 200
+        assert "Secure" in landing.headers["set-cookie"]
+        assert first.get("/api/v1/stats").json()["total_events"] == 0
+        assert second.get("/").status_code == 200
+        assert first.post("/api/v1/demo", json={}).status_code == 404
+
+        result = first.post("/api/v1/ingest", json={"logs": Path("samples/mixed_attack.log").read_text()})
+        assert result.status_code == 200
+        assert result.json()["events_ingested"] > 0
+        assert result.json()["alerts_triggered"] > 0
+        assert all(run["dry_run"] for run in result.json()["runs"])
+        assert second.get("/api/v1/stats").json()["total_events"] == 0
+        assert first.post("/api/v1/ingest", json={"logs": "x" * (129 * 1024)}).status_code == 413
+        assert first.post("/api/v1/workspace/reset", headers={"Origin": "https://other.test"}).status_code == 403
+
+        assert first.post("/api/v1/workspace/reset", headers={"Origin": "https://example.test"}).status_code == 204
+        assert first.get("/api/v1/stats").status_code == 401
+        assert first.get("/").status_code == 200
+        assert first.get("/api/v1/stats").json()["total_events"] == 0

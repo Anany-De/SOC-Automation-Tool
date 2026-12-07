@@ -20,6 +20,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from soc_auto import __version__
 from soc_auto.api.app import create_app
+from soc_auto.api.workspace import create_workspace_app
 from soc_auto.collector import LogTail
 from soc_auto.config import SOCConfig
 from soc_auto.demo import generate_demo_logs
@@ -499,16 +500,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_portfolio = sub.add_parser("portfolio", help="Serve a read-only dashboard with synthetic SOC data")
     p_portfolio.add_argument("--port", type=int, default=8080, help="Local port for the demo server")
 
+    p_workspace = sub.add_parser("workspace", help="Serve isolated guest workspaces for user-submitted logs")
+    p_workspace.add_argument("--port", type=int, default=8080, help="Local port for the workspace server")
+
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.command == "portfolio":
+    if args.command in {"portfolio", "workspace"}:
         if not 1 <= args.port <= 65535:
             parser.error("--port must be between 1 and 65535")
-        uvicorn.run(create_app(portfolio_demo=True), host="127.0.0.1", port=args.port)
+        app = create_workspace_app() if args.command == "workspace" else create_app(portfolio_demo=True)
+        uvicorn.run(app, host="127.0.0.1", port=args.port, limit_concurrency=64)
         return 0
     try:
         config = SOCConfig.from_env()

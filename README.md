@@ -144,6 +144,17 @@ incident evidence, rules and playbook runs. Start under **Incident Cases** to
 see linked alerts and triage steps. Use this mode for portfolio showcases and
 the authenticated `serve` mode for actual SOC data.
 
+### Live workspace for visitor-supplied logs
+
+Run `soc-auto workspace` and open `http://127.0.0.1:8080/`. For remote
+visitors, route the loopback listener through HTTPS. Every browser starts
+empty and gets a separate in-memory database, with offline enrichment and
+dry-run playbooks. Visitors enter their own logs under **IOC Enrich & Log Ingest**.
+The server accepts up to 128 KiB per request and 16 ingests per workspace,
+with up to 16 active workspaces. Use **Clear workspace** to remove the session
+immediately. Idle sessions expire after 30 minutes and all sessions end on
+server shutdown. Use the authenticated server for private production telemetry.
+
 ### Free GitHub Pages hosting
 
 The `docs/` folder contains an interactive, read-only portfolio snapshot
