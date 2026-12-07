@@ -134,6 +134,16 @@ PYTHONPATH=src python -m soc_auto serve --host 127.0.0.1 --port 8080
 
 ---
 
+## Portfolio demo
+
+From the project directory, run `soc-auto portfolio` and open
+`http://127.0.0.1:8080/`. It runs the real Python detection and playbook
+pipeline on built-in synthetic telemetry. Each start creates an in-memory
+database and temporary output files. The dashboard allows reading alerts,
+incident evidence, rules and playbook runs. Start under **Incident Cases** to
+see linked alerts and triage steps. Use this mode for portfolio showcases and
+the authenticated `serve` mode for actual SOC data.
+
 ## Run with live logs
 
 Install the project with `python -m pip install .` from the project directory. Start the

@@ -101,7 +101,7 @@
     }
     .row { display: flex; gap: 8px; align-items: center; }
     .muted { color: var(--muted); font-size: 0.84rem; }
-    .hidden { display: none; }
+    .hidden, .portfolio-demo .write-control { display: none; }
     code { background: var(--bg); padding: 2px 6px; border-radius: 4px; font-size: 0.82rem; }
     pre {
       background: var(--bg); padding: 12px; border-radius: 8px;
@@ -127,13 +127,17 @@
         <button type="submit">Connect</button>
       </form>
       <button id="disconnect" class="hidden" type="button" onclick="location.reload()">Disconnect</button>
-      <button class="primary" onclick="runDemo()">⚡ Run Attack Simulation</button>
+      <button class="primary write-control" onclick="runDemo()">⚡ Run Attack Simulation</button>
       <button onclick="refreshAll()">↻ Refresh</button>
       <a href="/docs" style="text-decoration:none;"><button type="button">📘 API Docs</button></a>
     </div>
   </header>
 
   <main>
+    <section class="card hidden" id="portfolio-intro">
+      <strong>Portfolio demo</strong>
+      <p>Explore synthetic SOC telemetry processed by the live AegisSOC backend. Start with an incident, review its linked alerts, then compare the recommended triage steps with the recorded playbook run.</p>
+    </section>
     <section class="kpis">
       <div class="card"><div class="kpi-label">Events Ingested</div><div class="kpi-val" id="k-events">0</div></div>
       <div class="card"><div class="kpi-label">Active Alerts</div><div class="kpi-val" id="k-alerts">0</div></div>
@@ -146,7 +150,7 @@
       <button class="tab active" data-tab="alerts" onclick="switchTab('alerts', this)">🚨 Alerts & Telemetry</button>
       <button class="tab" data-tab="incidents" onclick="switchTab('incidents', this)">📁 Incident Cases</button>
       <button class="tab" data-tab="playbooks" onclick="switchTab('playbooks', this)">🤖 SOAR Playbooks</button>
-      <button class="tab" data-tab="tools" onclick="switchTab('tools', this)">🔍 IOC Enrich & Log Ingest</button>
+      <button class="tab write-control" data-tab="tools" onclick="switchTab('tools', this)">🔍 IOC Enrich & Log Ingest</button>
       <button class="tab" data-tab="rules" onclick="switchTab('rules', this)">📜 Detection Rules</button>
     </div>
 
@@ -284,6 +288,8 @@
     async function loadHealth() {
       const h = await api('/api/v1/health');
       const collectors = h.collectors ? ` · Logs ${h.collectors - h.collector_errors}/${h.collectors}` : '';
+      document.body.classList.toggle('portfolio-demo', h.portfolio_demo);
+      document.getElementById('portfolio-intro').classList.toggle('hidden', !h.portfolio_demo);
       document.getElementById('mode-pill').textContent =
         `v${h.version} · ${h.dry_run ? 'Dry run' : 'Live playbooks'}${collectors}`;
       return h;
@@ -347,19 +353,34 @@
     async function selectIncident(id) {
       const data = await api('/api/v1/incidents/' + encodeURIComponent(id));
       const inc = data.incident;
+      const alerts = data.alerts.map(alert => `
+        <li><b>${esc(alert.title)}</b> · ${esc(alert.severity)}
+        <div class="muted">${esc(alert.description)}</div>
+        <code>${esc(alert.rule_id)}</code> ${esc(alert.mitre_technique || '')}</li>
+      `).join('');
       const notes = (inc.notes || []).map(n => `<li><b>${esc(n.author)}</b> (${esc(n.timestamp)}): ${esc(n.note)}</li>`).join('');
       document.getElementById('incident-detail').innerHTML = `
         <strong>${esc(inc.incident_id)} — ${esc(inc.title)}</strong>
         <p class="muted">${esc(inc.description)}</p>
         <div style="margin:10px 0;">Status: <code>${esc(inc.status)}</code> · Risk: <b>${inc.risk_score}/100</b> · IP: <code>${esc(inc.primary_ip || '-')}</code></div>
-        <div class="row" style="margin-bottom:10px;">
+        <strong>Linked alerts</strong>
+        <ul style="padding-left:18px;">${alerts || '<li>No linked alerts</li>'}</ul>
+        <div class="card" style="margin-bottom:10px;">
+          <strong>Analyst triage</strong>
+          <ol>
+            <li>Confirm the alert against the source logs and identify the affected account or host.</li>
+            <li>Check the playbook run for skipped, simulated or failed actions.</li>
+            <li>Document the evidence and confirm containment with the system owner before resolving the case.</li>
+          </ol>
+        </div>
+        <div class="row write-control" style="margin-bottom:10px;">
           <select id="inc-status">
             ${['open','investigating','contained','resolved','false_positive'].map(s => `<option value="${s}" ${s===inc.status?'selected':''}>${s}</option>`).join('')}
           </select>
           <input id="inc-assignee" value="${esc(inc.assignee)}" placeholder="Assignee" />
         </div>
-        <textarea id="inc-note" rows="2" placeholder="Add analyst investigation note..."></textarea>
-        <button class="primary" style="margin-top:8px;" onclick="updateIncident('${esc(inc.incident_id)}')">Save Case Update</button>
+        <textarea class="write-control" id="inc-note" rows="2" placeholder="Add analyst investigation note..."></textarea>
+        <button class="primary write-control" style="margin-top:8px;" onclick="updateIncident('${esc(inc.incident_id)}')">Save Case Update</button>
         <hr style="border-color:var(--border);margin:14px 0;" />
         <strong>Case Notes</strong>
         <ul style="padding-left:18px;">${notes}</ul>
@@ -443,7 +464,7 @@
         await Promise.all([loadAlerts(), loadBlocklist(), loadIncidents(), loadPlaybooks(), loadRules()]);
         tokenForm.classList.add('hidden');
         document.getElementById('disconnect').classList.toggle('hidden', !health.auth_required);
-        setConnection('Live', '#10b981');
+        setConnection(health.portfolio_demo ? 'Read-only demo' : 'Live', '#10b981');
       } catch (error) {
         if (apiToken && !tokenForm.classList.contains('hidden')) apiToken = '';
         setConnection(error.message, '#f97316');
@@ -463,7 +484,7 @@
       toast(event.reason?.message || 'Request failed');
     });
     refreshAll();
-    setInterval(refreshAll, 3000);
+    setInterval(() => { if (!document.body.classList.contains('portfolio-demo')) refreshAll(); }, 3000);
   </script>
 </body>
 </html>

@@ -8,6 +8,7 @@ import hmac
 import json
 import logging
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 from starlette.applications import Starlette
@@ -136,9 +137,14 @@ def _build_openapi_spec() -> dict[str, Any]:
     return spec
 
 
-def create_app(config: SOCConfig | None = None) -> Starlette:
+def create_app(config: SOCConfig | None = None, *, portfolio_demo: bool = False) -> Starlette:
     """Create configured Starlette ASGI application."""
-    cfg = config or SOCConfig.from_env()
+    if portfolio_demo:
+        cfg = SOCConfig(
+            db_path=Path(":memory:"), offline_enrich=True, dry_run=True,
+        )
+    else:
+        cfg = config or SOCConfig.from_env()
     pipeline = SOCPipeline(cfg)
     broadcaster = SSEBroadcaster()
 
@@ -167,7 +173,14 @@ def create_app(config: SOCConfig | None = None) -> Starlette:
     async def lifespan(_app: Starlette):
         collector = asyncio.create_task(collect_logs()) if tails else None
         try:
-            yield
+            if portfolio_demo:
+                with TemporaryDirectory(prefix="aegissoc-portfolio-") as directory:
+                    cfg.blocked_ips_file = Path(directory) / "blocks.json"
+                    cfg.alert_sink_file = Path(directory) / "alerts.jsonl"
+                    await pipeline.process_text(generate_demo_logs(), dry_run=True)
+                    yield
+            else:
+                yield
         finally:
             if collector is not None:
                 collector.cancel()
@@ -197,6 +210,7 @@ def create_app(config: SOCConfig | None = None) -> Starlette:
                 "version": __version__,
                 "dry_run": cfg.dry_run,
                 "auth_required": bool(cfg.api_token),
+                "portfolio_demo": portfolio_demo,
                 "collectors": len(tails),
                 "collector_errors": len(collector_errors),
                 "rules_loaded": len(pipeline.rules),
@@ -389,7 +403,14 @@ def create_app(config: SOCConfig | None = None) -> Starlette:
         return StreamingResponse(event_gen(), media_type="text/event-stream")
 
     async def openapi_spec(_request: Request) -> JSONResponse:
-        return JSONResponse(_build_openapi_spec())
+        spec = _build_openapi_spec()
+        if portfolio_demo:
+            spec["paths"] = {
+                path: {"get": operations["get"]}
+                for path, operations in spec["paths"].items() if "get" in operations
+            }
+            spec["security"] = []
+        return JSONResponse(spec)
 
     async def swagger_ui(_request: Request) -> HTMLResponse:
         html = """<!DOCTYPE html>
@@ -429,6 +450,12 @@ def create_app(config: SOCConfig | None = None) -> Starlette:
         Route("/api/v1/audit", list_audit, methods=["GET"]),
         Route("/api/v1/stream", stream_events, methods=["GET"]),
     ]
+
+    if portfolio_demo:
+        routes = [
+            route for route in routes
+            if "GET" in route.methods and route.path != "/api/v1/stream"
+        ]
 
     app = Starlette(
         debug=False, routes=routes, lifespan=lifespan, exception_handlers={HTTPException: _http_error}

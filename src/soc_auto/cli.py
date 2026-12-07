@@ -496,12 +496,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_serve.add_argument("--watch", action="append", default=[], help="Tail a log file (repeatable)")
     p_serve.add_argument("--from-start", action="store_true", help="Read existing lines in watched files")
 
+    p_portfolio = sub.add_parser("portfolio", help="Serve a read-only dashboard with synthetic SOC data")
+    p_portfolio.add_argument("--port", type=int, default=8080, help="Local port for the demo server")
+
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "portfolio":
+        if not 1 <= args.port <= 65535:
+            parser.error("--port must be between 1 and 65535")
+        uvicorn.run(create_app(portfolio_demo=True), host="127.0.0.1", port=args.port)
+        return 0
     try:
         config = SOCConfig.from_env()
     except ValueError as exc:

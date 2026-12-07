@@ -117,3 +117,19 @@ def test_live_collector_with_authenticated_dashboard_api(tmp_path: Path):
         assert stats["playbook_runs"] > 0
         runs = client.get("/api/v1/playbooks", headers=headers).json()["runs"]
         assert all(run["dry_run"] for run in runs)
+
+
+def test_portfolio_demo_uses_only_seeded_read_only_data(tmp_path: Path):
+    cfg = _test_config(tmp_path, api_token="production-token")
+    app = create_app(cfg, portfolio_demo=True)
+    with TestClient(app) as client:
+        assert not cfg.db_path.exists()
+        assert client.get("/api/v1/health").json()["portfolio_demo"]
+        stats = client.get("/api/v1/stats").json()
+        assert stats["total_incidents"] and stats["playbook_runs"]
+        incident = client.get("/api/v1/incidents").json()["incidents"][0]
+        path = f'/api/v1/incidents/{incident["incident_id"]}'
+        assert client.get(path).json()["alerts"]
+        assert client.patch(path, json={"status": "resolved"}).status_code == 405
+        assert client.post("/api/v1/ingest", json={"logs": "no writes"}).status_code == 404
+        assert client.get("/api/v1/stream").status_code == 404
