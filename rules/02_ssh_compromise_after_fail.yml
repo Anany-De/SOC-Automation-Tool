@@ -1,0 +1,29 @@
+id: SOC-AUTH-002
+title: Successful SSH Login After Brute Force Failures
+description: Detects a successful SSH authentication from an IP that previously triggered 3 or more failed logins within 5 minutes.
+severity: critical
+mitre:
+  tactic: Initial Access
+  technique: T1078
+tags:
+  - ssh
+  - account_compromise
+  - authentication
+detection:
+  match:
+    source_type: syslog_auth
+correlation:
+  type: sequence
+  group_by:
+    - src_ip
+  window_seconds: 300
+  steps:
+    - min_count: 3
+      match:
+        source_type: syslog_auth
+        outcome: failure
+        tags__contains: ssh
+    - match:
+        source_type: syslog_auth
+        action: ssh_login
+        outcome: success

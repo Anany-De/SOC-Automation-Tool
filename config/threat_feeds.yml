@@ -1,0 +1,57 @@
+# Local Threat Intelligence Feeds & Allowlist
+# Used offline and before external API lookups (zero API cost).
+
+allowlist:
+  ips:
+    - "127.0.0.1"
+    - "::1"
+    - "10.0.0.1"
+  domains:
+    - "localhost"
+    - "internal.corp"
+
+malicious_ips:
+  "185.220.101.42":
+    score: 96
+    category: "tor-exit-scanner"
+    label: "Known Tor Exit / SSH Brute-Forcer"
+    tags: ["tor", "bruteforce", "scanner"]
+  "45.155.205.91":
+    score: 92
+    category: "c2-infrastructure"
+    label: "Cobalt Strike / Sliver C2 Node"
+    tags: ["c2", "malware", "apt"]
+  "91.92.240.118":
+    score: 88
+    category: "exploit-scanner"
+    label: "Mass Web Vulnerability Scanner"
+    tags: ["scanner", "sqli", "web-attack"]
+  "198.51.100.77":
+    score: 85
+    category: "credential-stuffing"
+    label: "Automated Credential Stuffing Source"
+    tags: ["credential-stuffing", "ssh"]
+
+malicious_domains:
+  "update-cdn-telemetry.xyz":
+    score: 95
+    category: "c2-domain"
+    label: "Suspected Malware C2 Domain"
+    tags: ["c2", "exfiltration"]
+  "login-verify-corp.top":
+    score: 90
+    category: "phishing"
+    label: "Credential Harvesting Domain"
+    tags: ["phishing", "social-engineering"]
+
+malicious_hashes:
+  "44d88612fea8a8f36de82e1278abb02f":
+    score: 100
+    category: "malware-sample"
+    label: "EICAR Test Signature"
+    tags: ["test-malware", "eicar"]
+  "d41d8cd98f00b204e9800998ecf8427e":
+    score: 15
+    category: "benign-empty"
+    label: "Empty File Hash"
+    tags: ["benign"]

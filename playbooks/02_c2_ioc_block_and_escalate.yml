@@ -1,0 +1,22 @@
+id: PB-NET-C2-BLOCK
+name: C2 & Port Scan Network Containment
+description: Enrich suspicious network IPs, open case, and block confirmed C2 or high-risk scanners.
+enabled: true
+triggers:
+  rule_ids:
+    - SOC-NET-001
+    - SOC-NET-002
+steps:
+  - name: enrich_network_iocs
+    action: enrich_iocs
+  - name: open_network_case
+    action: create_case
+    params:
+      assignee: netsec-ops
+  - name: block_c2_ip
+    action: block_ip
+    when: risk_score >= 70
+    params:
+      reason: Suspicious C2 or high-confidence scanning activity
+  - name: notify_soc
+    action: send_alert

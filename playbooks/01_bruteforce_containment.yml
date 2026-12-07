@@ -1,0 +1,25 @@
+id: PB-AUTH-CONTAIN
+name: SSH Brute Force & Compromise Containment
+description: Enrich attacker IP, open incident case, block brute-force source, and escalate account compromises.
+enabled: true
+triggers:
+  rule_ids:
+    - SOC-AUTH-001
+    - SOC-AUTH-002
+steps:
+  - name: enrich_attacker_ioc
+    action: enrich_iocs
+  - name: open_or_update_case
+    action: create_case
+    params:
+      assignee: tier1-soc
+  - name: block_attacker_ip
+    action: block_ip
+    when: risk_score >= 75
+    params:
+      reason: Automated SSH brute-force / compromise containment
+  - name: disable_compromised_user
+    action: disable_user
+    when: rule_id == SOC-AUTH-002
+  - name: notify_soc_channels
+    action: send_alert

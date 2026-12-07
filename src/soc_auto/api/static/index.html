@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AegisSOC — Autonomous Security Operations Center</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121932;
+      --panel-2: #182242;
+      --border: #26335c;
+      --text: #e6ecff;
+      --muted: #93a3c8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --crit: #ef4444;
+      --high: #f97316;
+      --med: #eab308;
+      --low: #3b82f6;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      background: rgba(18, 25, 50, 0.95);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 1.2rem; letter-spacing: 0.4px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.76rem;
+      font-weight: 600; background: var(--panel-2); border: 1px solid var(--border);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer;
+      font-size: 0.85rem; transition: 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-color: transparent;
+    }
+    main { max-width: 1400px; margin: 0 auto; padding: 20px 24px 48px; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.6px; }
+    .kpi-val { font-size: 1.8rem; font-weight: 700; margin-top: 6px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab.active { background: var(--accent); color: #051120; border-color: var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; }
+    tr:hover td { background: rgba(56, 189, 248, 0.05); }
+    .sev {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    }
+    .sev-critical { background: rgba(239,68,68,.18); color: #fca5a5; border: 1px solid var(--crit); }
+    .sev-high { background: rgba(249,115,22,.18); color: #fdba74; border: 1px solid var(--high); }
+    .sev-medium { background: rgba(234,179,8,.18); color: #fde047; border: 1px solid var(--med); }
+    .sev-low { background: rgba(59,130,246,.18); color: #93c5fd; border: 1px solid var(--low); }
+    .sev-info { background: rgba(148,163,184,.18); color: #cbd5e1; border: 1px solid #64748b; }
+    textarea, input, select {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem;
+    }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .hidden { display: none; }
+    code { background: var(--bg); padding: 2px 6px; border-radius: 4px; font-size: 0.82rem; }
+    pre {
+      background: var(--bg); padding: 12px; border-radius: 8px;
+      overflow-x: auto; font-size: 0.8rem; border: 1px solid var(--border);
+    }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--panel-2);
+      border: 1px solid var(--accent); padding: 10px 16px; border-radius: 10px;
+      font-size: 0.86rem; z-index: 50; display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>🛡️ AegisSOC</h1>
+      <span class="pill"><span class="dot" id="sse-dot"></span><span id="sse-label">Connecting…</span></span>
+      <span class="pill" id="mode-pill">Mode: loading...</span>
+    </div>
+    <div class="actions">
+      <form id="token-form" class="row hidden">
+        <input id="api-token" type="password" aria-label="API access token" placeholder="API access token" autocomplete="off" required />
+        <button type="submit">Connect</button>
+      </form>
+      <button id="disconnect" class="hidden" type="button" onclick="location.reload()">Disconnect</button>
+      <button class="primary" onclick="runDemo()">⚡ Run Attack Simulation</button>
+      <button onclick="refreshAll()">↻ Refresh</button>
+      <a href="/docs" style="text-decoration:none;"><button type="button">📘 API Docs</button></a>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpis">
+      <div class="card"><div class="kpi-label">Events Ingested</div><div class="kpi-val" id="k-events">0</div></div>
+      <div class="card"><div class="kpi-label">Active Alerts</div><div class="kpi-val" id="k-alerts">0</div></div>
+      <div class="card"><div class="kpi-label">Open Incidents</div><div class="kpi-val" id="k-open-inc">0</div></div>
+      <div class="card"><div class="kpi-label">Playbook Runs</div><div class="kpi-val" id="k-runs">0</div></div>
+      <div class="card"><div class="kpi-label">IP Block Requests</div><div class="kpi-val" id="k-blocked">0</div></div>
+    </section>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="alerts" onclick="switchTab('alerts', this)">🚨 Alerts & Telemetry</button>
+      <button class="tab" data-tab="incidents" onclick="switchTab('incidents', this)">📁 Incident Cases</button>
+      <button class="tab" data-tab="playbooks" onclick="switchTab('playbooks', this)">🤖 SOAR Playbooks</button>
+      <button class="tab" data-tab="tools" onclick="switchTab('tools', this)">🔍 IOC Enrich & Log Ingest</button>
+      <button class="tab" data-tab="rules" onclick="switchTab('rules', this)">📜 Detection Rules</button>
+    </div>
+
+    <section id="tab-alerts" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+            <strong>Recent Security Alerts</strong>
+            <select id="sev-filter" style="width:auto;" onchange="loadAlerts()">
+              <option value="">All Severities</option>
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Severity</th><th>Risk</th><th>Rule & Title</th><th>Source IP / User</th><th>MITRE</th><th>Count</th></tr></thead>
+              <tbody id="alerts-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <strong>Threat Breakdown & IP Block Requests</strong>
+          <div id="breakdown-box" class="muted" style="margin-top:10px;">Loading...</div>
+          <hr style="border-color:var(--border);margin:16px 0;" />
+          <strong>Firewall / Containment Blocklist</strong>
+          <div id="blocklist-box" style="margin-top:10px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-incidents" class="tab-panel hidden">
+      <div class="grid-2">
+        <div class="card">
+          <strong>Incident Cases</strong>
+          <div style="overflow-x:auto;margin-top:10px;">
+            <table>
+              <thead><tr><th>ID</th><th>Severity</th><th>Status</th><th>Title</th><th>Assignee</th></tr></thead>
+              <tbody id="incidents-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" id="incident-detail">
+          <div class="muted">Select an incident case to inspect timeline, linked alerts, and add analyst notes.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-playbooks" class="tab-panel hidden">
+      <div class="grid-2">
+        <div class="card">
+          <strong>Configured YAML Playbooks</strong>
+          <div id="pb-list" style="margin-top:10px;"></div>
+        </div>
+        <div class="card">
+          <strong>Recent SOAR Execution History</strong>
+          <div id="pb-runs" style="margin-top:10px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-tools" class="tab-panel hidden">
+      <div class="grid-2">
+        <div class="card">
+          <strong>Ingest Raw Security Logs</strong>
+          <p class="muted">Paste syslog, Nginx/Apache, UFW/iptables, Windows/Sysmon JSON, or AWS CloudTrail logs.</p>
+          <textarea id="raw-logs-input" rows="8" placeholder="Paste logs here..."></textarea>
+          <div class="row" style="margin-top:10px;">
+            <button class="primary" onclick="ingestLogs()">Ingest & Analyze</button>
+          </div>
+          <pre id="ingest-out" class="hidden"></pre>
+        </div>
+        <div class="card">
+          <strong>Quick IOC Threat Intel Lookup</strong>
+          <p class="muted">Lookup IP, domain, URL, or MD5/SHA1/SHA256 hash against local feeds & configured TI providers.</p>
+          <div class="row">
+            <input id="ioc-input" placeholder="e.g. 185.220.101.42 or update-cdn-telemetry.xyz" />
+            <button class="primary" style="white-space:nowrap;" onclick="enrichIoc()">Enrich IOC</button>
+          </div>
+          <pre id="enrich-out" style="margin-top:12px;">Enter an IOC above to inspect reputation.</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-rules" class="tab-panel hidden">
+      <div class="card">
+        <strong>Active YAML Detection & Correlation Rules</strong>
+        <div style="overflow-x:auto;margin-top:10px;">
+          <table>
+            <thead><tr><th>Rule ID</th><th>Severity</th><th>Type</th><th>Title</th><th>MITRE</th></tr></thead>
+            <tbody id="rules-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 3200);
+    }
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      btn.classList.add('active');
+    }
+    let apiToken = '';
+    let refreshInProgress = false;
+    const tokenForm = document.getElementById('token-form');
+
+    async function api(path, opts = {}) {
+      const headers = new Headers(opts.headers);
+      if (opts.body) headers.set('Content-Type', 'application/json');
+      if (apiToken) headers.set('Authorization', 'Bearer ' + apiToken);
+      const res = await fetch(path, { ...opts, headers, cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+      return data;
+    }
+
+    function setConnection(label, color) {
+      document.getElementById('sse-dot').style.background = color;
+      document.getElementById('sse-label').textContent = label;
+    }
+
+    async function loadHealth() {
+      const h = await api('/api/v1/health');
+      const collectors = h.collectors ? ` · Logs ${h.collectors - h.collector_errors}/${h.collectors}` : '';
+      document.getElementById('mode-pill').textContent =
+        `v${h.version} · ${h.dry_run ? 'Dry run' : 'Live playbooks'}${collectors}`;
+      return h;
+    }
+    async function loadStats() {
+      const s = await api('/api/v1/stats');
+      document.getElementById('k-events').textContent = s.total_events;
+      document.getElementById('k-alerts').textContent = s.total_alerts;
+      document.getElementById('k-open-inc').textContent = s.open_incidents;
+      document.getElementById('k-runs').textContent = s.playbook_runs;
+      document.getElementById('k-blocked').textContent = s.blocked_iocs;
+
+      const sevs = Object.entries(s.alerts_by_severity || {}).map(([k, v]) => `<span class="sev sev-${esc(k)}">${esc(k)}: ${v}</span>`).join(' ');
+      const tactics = Object.entries(s.alerts_by_mitre_tactic || {}).map(([k, v]) => `<code>${esc(k)} (${v})</code>`).join(' ');
+      const ips = (s.top_source_ips || []).map(x => `<li><code>${esc(x.ip)}</code> — ${x.alerts} alert(s), max risk <b>${x.max_risk}</b></li>`).join('');
+      document.getElementById('breakdown-box').innerHTML = `
+        <div style="margin-bottom:10px;"><b>Severities:</b><br/>${sevs || 'None yet'}</div>
+        <div style="margin-bottom:10px;"><b>MITRE Tactics:</b><br/>${tactics || 'None yet'}</div>
+        <div><b>Top Source IPs:</b><ul style="margin:6px 0 0 18px;padding:0;">${ips || '<li>None yet</li>'}</ul></div>
+      `;
+    }
+    async function loadAlerts() {
+      const sev = document.getElementById('sev-filter').value;
+      const q = sev ? `?severity=${encodeURIComponent(sev)}` : '';
+      const data = await api('/api/v1/alerts' + q);
+      const rows = (data.alerts || []).map(a => `
+        <tr>
+          <td><span class="sev sev-${esc(a.severity)}">${esc(a.severity)}</span></td>
+          <td><b>${esc(a.risk_score)}</b></td>
+          <td><div><b>${esc(a.title)}</b></div><div class="muted">${esc(a.rule_id)} · ${esc(a.alert_id)}</div></td>
+          <td><code>${esc(a.src_ip || '-')}</code><div class="muted">${esc(a.user || a.hostname || '')}</div></td>
+          <td><div class="muted">${esc(a.mitre_tactic || '-')}</div><code>${esc(a.mitre_technique || '-')}</code></td>
+          <td>${esc(a.event_count)}</td>
+        </tr>
+      `).join('');
+      document.getElementById('alerts-body').innerHTML = rows || '<tr><td colspan="6" class="muted">No alerts yet. Click "Run Attack Simulation" or ingest logs!</td></tr>';
+    }
+    async function loadBlocklist() {
+      const data = await api('/api/v1/blocklist');
+      const items = (data.blocked_iocs || []).map(b => `
+        <div style="padding:8px 0;border-bottom:1px solid var(--border);">
+          <code>${esc(b.ioc)}</code> <span class="pill">${b.dry_run ? 'dry-run' : 'requested'}</span>
+          <div class="muted">${esc(b.reason)}</div>
+        </div>
+      `).join('');
+      document.getElementById('blocklist-box').innerHTML = items || '<div class="muted">No IP block requests yet.</div>';
+    }
+    async function loadIncidents() {
+      const data = await api('/api/v1/incidents');
+      const rows = (data.incidents || []).map(inc => `
+        <tr style="cursor:pointer;" onclick="selectIncident('${esc(inc.incident_id)}')">
+          <td><code>${esc(inc.incident_id)}</code></td>
+          <td><span class="sev sev-${esc(inc.severity)}">${esc(inc.severity)}</span></td>
+          <td><code>${esc(inc.status)}</code></td>
+          <td>${esc(inc.title)}</td>
+          <td>${esc(inc.assignee)}</td>
+        </tr>
+      `).join('');
+      document.getElementById('incidents-body').innerHTML = rows || '<tr><td colspan="5" class="muted">No incident cases open.</td></tr>';
+    }
+    async function selectIncident(id) {
+      const data = await api('/api/v1/incidents/' + encodeURIComponent(id));
+      const inc = data.incident;
+      const notes = (inc.notes || []).map(n => `<li><b>${esc(n.author)}</b> (${esc(n.timestamp)}): ${esc(n.note)}</li>`).join('');
+      document.getElementById('incident-detail').innerHTML = `
+        <strong>${esc(inc.incident_id)} — ${esc(inc.title)}</strong>
+        <p class="muted">${esc(inc.description)}</p>
+        <div style="margin:10px 0;">Status: <code>${esc(inc.status)}</code> · Risk: <b>${inc.risk_score}/100</b> · IP: <code>${esc(inc.primary_ip || '-')}</code></div>
+        <div class="row" style="margin-bottom:10px;">
+          <select id="inc-status">
+            ${['open','investigating','contained','resolved','false_positive'].map(s => `<option value="${s}" ${s===inc.status?'selected':''}>${s}</option>`).join('')}
+          </select>
+          <input id="inc-assignee" value="${esc(inc.assignee)}" placeholder="Assignee" />
+        </div>
+        <textarea id="inc-note" rows="2" placeholder="Add analyst investigation note..."></textarea>
+        <button class="primary" style="margin-top:8px;" onclick="updateIncident('${esc(inc.incident_id)}')">Save Case Update</button>
+        <hr style="border-color:var(--border);margin:14px 0;" />
+        <strong>Case Notes</strong>
+        <ul style="padding-left:18px;">${notes}</ul>
+      `;
+    }
+    async function updateIncident(id) {
+      const status = document.getElementById('inc-status').value;
+      const assignee = document.getElementById('inc-assignee').value;
+      const note = document.getElementById('inc-note').value;
+      await api('/api/v1/incidents/' + encodeURIComponent(id), {
+        method: 'PATCH',
+        body: JSON.stringify({ status, assignee, note: note || null }),
+      });
+      toast('Incident ' + id + ' updated');
+      await loadIncidents();
+      await selectIncident(id);
+      await loadStats();
+    }
+    async function loadPlaybooks() {
+      const data = await api('/api/v1/playbooks');
+      document.getElementById('pb-list').innerHTML = (data.playbooks || []).map(p => `
+        <div style="padding:10px 0;border-bottom:1px solid var(--border);">
+          <div><b>${esc(p.name)}</b> <code>${esc(p.playbook_id)}</code></div>
+          <div class="muted">${esc(p.description)}</div>
+          <div style="margin-top:6px;">${(p.steps||[]).map(s => `<code>${esc(s.action)}</code>`).join(' → ')}</div>
+        </div>
+      `).join('');
+      document.getElementById('pb-runs').innerHTML = (data.runs || []).map(r => `
+        <div style="padding:10px 0;border-bottom:1px solid var(--border);">
+          <div><code>${esc(r.run_id)}</code> <b>${esc(r.playbook_name)}</b> <span class="pill">${esc(r.status)}</span></div>
+          <div class="muted">Alert: ${esc(r.alert_id)} · Dry-run: ${r.dry_run}</div>
+          <ul style="margin:6px 0 0 18px;padding:0;font-size:0.82rem;">
+            ${(r.steps||[]).map(st => `<li><b>${esc(st.step_name)}</b> [${esc(st.status)}]: ${esc(st.message)}</li>`).join('')}
+          </ul>
+        </div>
+      `).join('') || '<div class="muted">No playbook executions yet.</div>';
+    }
+    async function loadRules() {
+      const data = await api('/api/v1/rules');
+      document.getElementById('rules-body').innerHTML = (data.rules || []).map(r => `
+        <tr>
+          <td><code>${esc(r.rule_id)}</code></td>
+          <td><span class="sev sev-${esc(r.severity)}">${esc(r.severity)}</span></td>
+          <td><code>${esc(r.correlation_type)}</code></td>
+          <td><b>${esc(r.title)}</b><div class="muted">${esc(r.description)}</div></td>
+          <td>${esc(r.mitre_tactic)} <code>${esc(r.mitre_technique)}</code></td>
+        </tr>
+      `).join('');
+    }
+    async function runDemo() {
+      const res = await api('/api/v1/demo', { method: 'POST', body: '{}' });
+      toast(`Simulated ${res.events_ingested} events -> ${res.alerts_triggered} alerts & ${res.playbook_runs} playbook runs`);
+      await refreshAll();
+    }
+    async function ingestLogs() {
+      const logs = document.getElementById('raw-logs-input').value;
+      const res = await api('/api/v1/ingest', { method: 'POST', body: JSON.stringify({ logs }) });
+      const out = document.getElementById('ingest-out');
+      out.classList.remove('hidden');
+      out.textContent = JSON.stringify(res, null, 2);
+      toast(`Ingested ${res.events_ingested || 0} events`);
+      await refreshAll();
+    }
+    async function enrichIoc() {
+      const ioc = document.getElementById('ioc-input').value.trim();
+      if (!ioc) return;
+      const res = await api('/api/v1/enrich', { method: 'POST', body: JSON.stringify({ ioc }) });
+      document.getElementById('enrich-out').textContent = JSON.stringify(res, null, 2);
+    }
+    async function refreshAll() {
+      if (refreshInProgress) return;
+      refreshInProgress = true;
+      try {
+        const health = await loadHealth();
+        if (health.auth_required && !apiToken) {
+          tokenForm.classList.remove('hidden');
+          setConnection('Token required', '#f97316');
+          return;
+        }
+        await loadStats();
+        await Promise.all([loadAlerts(), loadBlocklist(), loadIncidents(), loadPlaybooks(), loadRules()]);
+        tokenForm.classList.add('hidden');
+        document.getElementById('disconnect').classList.toggle('hidden', !health.auth_required);
+        setConnection('Live', '#10b981');
+      } catch (error) {
+        if (apiToken && !tokenForm.classList.contains('hidden')) apiToken = '';
+        setConnection(error.message, '#f97316');
+      } finally {
+        refreshInProgress = false;
+      }
+    }
+
+    tokenForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const input = document.getElementById('api-token');
+      apiToken = input.value.trim();
+      input.value = '';
+      await refreshAll();
+    });
+    window.addEventListener('unhandledrejection', (event) => {
+      toast(event.reason?.message || 'Request failed');
+    });
+    refreshAll();
+    setInterval(refreshAll, 3000);
+  </script>
+</body>
+</html>

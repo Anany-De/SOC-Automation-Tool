@@ -1,0 +1,15 @@
+id: SOC-END-001
+title: Encoded PowerShell or Credential Dumping Execution
+description: Detects obfuscated PowerShell execution (-enc / Invoke-Expression) or Mimikatz credential dumping indicators.
+severity: critical
+mitre:
+  tactic: Execution
+  technique: T1059.001
+tags:
+  - endpoint
+  - powershell
+  - credential_dumping
+detection:
+  match:
+    source_type: endpoint_json
+    command__regex: "(-enc\\b|-encodedcommand|invoke-expression|iex\\(|mimikatz|sekurlsa|lsass)"

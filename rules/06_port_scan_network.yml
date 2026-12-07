@@ -1,0 +1,21 @@
+id: SOC-NET-001
+title: Network Port Scan Detected
+description: Detects a single source IP probing 8 or more distinct destination ports within 60 seconds.
+severity: medium
+mitre:
+  tactic: Discovery
+  technique: T1046
+tags:
+  - network
+  - port_scan
+  - firewall
+detection:
+  match:
+    source_type: firewall
+correlation:
+  type: distinct_count
+  group_by:
+    - src_ip
+  distinct_field: dst_port
+  window_seconds: 60
+  threshold: 8

@@ -1,0 +1,16 @@
+id: SOC-PRIV-001
+title: Suspicious Sudo Privilege Escalation or Account Creation
+description: Detects high-risk sudo commands (shells, shadow access, chmod +s, curl/wget pipes) or unauthorized user creation.
+severity: high
+mitre:
+  tactic: Privilege Escalation
+  technique: T1548.003
+tags:
+  - sudo
+  - privilege_escalation
+  - persistence
+detection:
+  any_of:
+    - action: sudo_exec
+      command__regex: "(/bin/(ba)?sh|/etc/shadow|chmod\\s+[u+]*s|nc\\s+-e|curl.*\\|\\s*sh|wget.*\\|\\s*sh|python.*-c)"
+    - action: user_created

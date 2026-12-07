@@ -1,0 +1,22 @@
+id: PB-WEB-EXPLOIT-RESP
+name: Web Exploit & Scanner Response
+description: Triage SQLi/LFI/XSS and vulnerability scanners, block malicious sources, and alert AppSec.
+enabled: true
+triggers:
+  rule_ids:
+    - SOC-WEB-001
+    - SOC-WEB-002
+steps:
+  - name: enrich_web_attacker
+    action: enrich_iocs
+  - name: open_web_case
+    action: create_case
+    params:
+      assignee: appsec-soc
+  - name: block_malicious_web_ip
+    action: block_ip
+    when: risk_score >= 80
+    params:
+      reason: Web exploitation / scanner payload detected
+  - name: dispatch_alert
+    action: send_alert

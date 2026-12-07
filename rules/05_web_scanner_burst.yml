@@ -1,0 +1,20 @@
+id: SOC-WEB-002
+title: Automated Web Vulnerability Scanner Activity
+description: Detects known scanner User-Agents or bursts of 8+ HTTP 4xx/5xx errors from one IP within 60 seconds.
+severity: medium
+mitre:
+  tactic: Reconnaissance
+  technique: T1595.002
+tags:
+  - web
+  - scanner
+detection:
+  match:
+    source_type: web_access
+    status_code__gte: 400
+correlation:
+  type: threshold
+  group_by:
+    - src_ip
+  window_seconds: 60
+  threshold: 8

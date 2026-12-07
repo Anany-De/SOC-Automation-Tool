@@ -1,0 +1,13 @@
+*
+!Dockerfile
+!pyproject.toml
+!README.md
+!src/
+!src/**
+!config/
+!config/**
+!rules/
+!rules/**
+!playbooks/
+!playbooks/**
+**/__pycache__/

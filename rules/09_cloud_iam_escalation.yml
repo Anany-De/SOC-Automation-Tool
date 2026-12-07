@@ -1,0 +1,21 @@
+id: SOC-CLD-001
+title: Cloud IAM Privilege Escalation or Audit Tampering
+description: Detects high-risk AWS CloudTrail IAM policy changes, access key creation, or CloudTrail logging disruption.
+severity: high
+mitre:
+  tactic: Persistence
+  technique: T1098
+tags:
+  - cloudtrail
+  - aws
+  - iam
+detection:
+  match:
+    source_type: cloudtrail
+    action__in:
+      - AttachUserPolicy
+      - AttachRolePolicy
+      - PutUserPolicy
+      - CreateAccessKey
+      - StopLogging
+      - DeleteTrail

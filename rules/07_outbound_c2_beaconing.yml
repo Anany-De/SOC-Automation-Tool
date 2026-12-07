@@ -1,0 +1,21 @@
+id: SOC-NET-002
+title: Suspicious C2 Port Communication
+description: Detects network traffic targeting high-risk C2 or backdoor ports (4444, 1337, 31337, 6667, 9001, 5555).
+severity: high
+mitre:
+  tactic: Command and Control
+  technique: T1571
+tags:
+  - c2
+  - network
+  - firewall
+detection:
+  match:
+    source_type: firewall
+    dst_port__in:
+      - 4444
+      - 1337
+      - 31337
+      - 6667
+      - 9001
+      - 5555

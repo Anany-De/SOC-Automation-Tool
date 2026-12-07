@@ -1,0 +1,15 @@
+id: SOC-WEB-001
+title: Web Application Exploit Attempt (SQLi / LFI / RCE / XSS)
+description: Detects SQL injection, path traversal, command injection, or XSS payloads in HTTP URLs.
+severity: high
+mitre:
+  tactic: Initial Access
+  technique: T1190
+tags:
+  - web
+  - sqli
+  - exploit
+detection:
+  match:
+    source_type: web_access
+    url__regex: "(union(\\+|%20|\\s)+select|or(\\+|%20)1=1|\\.\\./\\.\\.|/etc/passwd|<script|cmd=|exec\\(|\\$\\{jndi:)"

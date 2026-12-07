@@ -1,0 +1,27 @@
+id: PB-END-CLOUD-CRITICAL
+name: Critical Endpoint & Cloud IR Triage
+description: Immediate enrichment, Tier-2 escalation, host quarantine, and alerting for endpoint/cloud threats.
+enabled: true
+triggers:
+  rule_ids:
+    - SOC-END-001
+    - SOC-CLD-001
+    - SOC-PRIV-001
+steps:
+  - name: enrich_iocs
+    action: enrich_iocs
+  - name: open_ir_case
+    action: create_case
+    params:
+      assignee: tier2-ir
+  - name: quarantine_affected_host
+    action: quarantine_host
+    when: severity in [high, critical]
+  - name: disable_compromised_identity
+    action: disable_user
+    when: has_user == true
+  - name: block_source_ip
+    action: block_ip
+    when: has_malicious_ioc == true
+  - name: dispatch_critical_alert
+    action: send_alert

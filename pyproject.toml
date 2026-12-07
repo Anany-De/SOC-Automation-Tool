@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "soc-automation-tool"
+version = "1.0.0"
+description = "AegisSOC — Unified SOC Automation Platform with Multi-Source Log Ingestion, Sigma-Style Correlation, Threat Intel Enrichment, YAML SOAR Playbooks, Case Management, Rich CLI/TUI, and FastAPI Web Dashboard."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+  { name = "Anany-De" }
+]
+dependencies = [
+  "starlette>=0.38.0",
+  "uvicorn>=0.30.0",
+  "rich>=13.7.0",
+  "pyyaml>=6.0.1",
+  "httpx>=0.27.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0.0",
+]
+
+[project.scripts]
+soc-auto = "soc_auto.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+soc_auto = ["api/static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

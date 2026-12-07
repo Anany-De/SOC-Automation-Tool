@@ -1,0 +1,22 @@
+id: SOC-AUTH-001
+title: SSH Brute Force Attack
+description: Detects 5 or more failed SSH login attempts from the same source IP within 120 seconds.
+severity: high
+mitre:
+  tactic: Credential Access
+  technique: T1110.001
+tags:
+  - ssh
+  - bruteforce
+  - authentication
+detection:
+  match:
+    source_type: syslog_auth
+    outcome: failure
+    tags__contains: ssh
+correlation:
+  type: threshold
+  group_by:
+    - src_ip
+  window_seconds: 120
+  threshold: 5
